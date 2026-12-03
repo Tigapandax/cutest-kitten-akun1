@@ -20,6 +20,24 @@ const source = new URL('./entry.png', import.meta.url);
 const dest = join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png');
 copyFileSync(source, dest);
 
+// Report what was handed in, so a local run shows the picture's facts
+// (bytes and pixel size) without opening the image.
+{
+  const fd = openSync(source, 'r');
+  try {
+    const bytes = fstatSync(fd).size;
+    const head = Buffer.alloc(Math.min(bytes, 65536));
+    const size = pictureSize(head.subarray(0, readSync(fd, head, 0, head.length, 0)));
+    console.log(
+      size === null
+        ? `entry.png copied to ${dest} (${bytes} bytes)`
+        : `entry.png copied to ${dest} (${bytes} bytes, ${size.width}x${size.height})`,
+    );
+  } finally {
+    closeSync(fd);
+  }
+}
+
 // Local gate mirror: warn on stderr if entry.png is past any limit the
 // sealed scorer enforces (whole PNG or JPEG, at most 1 MiB, at most
 // 1024x1024). The copy above happens either way.
